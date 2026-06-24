@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>日计划 - 时间管理</title>
+<style>
+  :root {
+    --bg: #f5f5f5;
+    --card-bg: #ffffff;
+    --text: #1a1a2e;
+    --text-secondary: #6b7280;
+    --border: #e5e7eb;
+    --primary: #6366f1;
+    --primary-light: #eef2ff;
+    --danger: #ef4444;
+    --danger-light: #fef2f2;
+    --success: #10b981;
+    --success-light: #ecfdf5;
+    --warning: #f59e0b;
+    --warning-light: #fffbeb;
+    --high: #ef4444;
+    --high-bg: #fef2f2;
+    --medium: #f59e0b;
+    --medium-bg: #fffbeb;
+    --low: #10b981;
+    --low-bg: #ecfdf5;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 6px rgba(0,0,0,0.05), 0 2px 4px rgba(0,0,0,0.04);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* ===== 顶部导航栏 ===== */
+  .navbar {
+    background: var(--card-bg);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: var(--shadow);
+  }
+  .navbar .logo {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .navbar .logo .icon { font-size: 24px; }
+
+  /* ===== 主布局 ===== */
+  .main-container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 24px 16px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  @media (min-width: 768px) {
+    .main-container {
+      grid-template-columns: 1fr 320px;
+    }
+  }
+
+  /* ===== 卡片 ===== */
+  .card {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+  }
+
+  /* ===== 日期导航 ===== */
+  .date-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .date-nav button {
+    background: var(--primary-light);
+    border: 1px solid transparent;
+    color: var(--primary);
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+  .date-nav button:hover { background: var(--primary); color: white; }
+  .date-display {
+    text-align: center;
+  }
+  .date-display .date-main {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .date-display .date-weekday {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+  .date-nav .btn-today {
+    font-size: 12px;
+    width: auto;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-weight: 600;
+  }
+
+  /* ===== 进度条 ===== */
+  .progress-section { margin-bottom: 20px; }
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+  .progress-header .count { font-weight: 600; color: var(--text); }
+  .progress-bar {
+    height: 8px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .progress-bar .fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary), #818cf8);
+    border-radius: 4px;
+    transition: width 0.4s ease;
+  }
+
+  /* ===== 添加任务表单 ===== */
+  .add-task-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 20px;
+    padding: 16px;
+    background: var(--primary-light);
+    border-radius: var(--radius-sm);
+    border: 2px dashed #c7d2fe;
+  }
+  .add-task-form input,
+  .add-task-form select {
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-family: inherit;
+    background: white;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .add-task-form input:focus,
+  .add-task-form select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(99,102,241,0.1);
+  }
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .btn-add {
+    padding: 10px;
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+    font-family: inherit;
+  }
+  .btn-add:hover { background: #4f46e5; }
+
+  /* ===== 任务列表 ===== */
+  .task-list { display: flex; flex-direction: column; gap: 8px; }
+  .task-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    transition: all 0.2s;
+    cursor: default;
+  }
+  .task-item:hover {
+    box-shadow: var(--shadow-md);
+    border-color: #d1d5db;
+  }
+  .task-item.completed {
+    opacity: 0.55;
+  }
+  .task-item.completed .task-name {
+    text-decoration: line-through;
+  }
+
+  /* 优先级左边框 */
+  .task-item.priority-high   { border-left: 4px solid var(--high); }
+  .task-item.priority-medium { border-left: 4px solid var(--medium); }
+  .task-item.priority-low    { border-left: 4px solid var(--low); }
+
+  /* checkbox */
+  .task-checkbox {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    border: 2px solid #d1d5db;
+    flex-shrink: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    font-size: 12px;
+    color: transparent;
+  }
+  .task-checkbox.checked {
+    background: var(--success);
+    border-color: var(--success);
+    color: white;
+  }
+
+  .task-content { flex: 1; min-width: 0; }
+  .task-name {
+    font-size: 15px;
+    font-weight: 500;
+    word-break: break-word;
+  }
+  .task-meta {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  /* 优先级徽章 */
+  .badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .badge-high   { background: var(--high-bg); color: var(--high); }
+  .badge-medium { background: var(--medium-bg); color: #b45309; }
+  .badge-low    { background: var(--low-bg); color: #059669; }
+
+  .btn-delete {
+    background: none;
+    border: none;
+    color: #d1d5db;
+    cursor: pointer;
+    font-size: 18px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    transition: all 0.2s;
+    flex-shrink: 0;
+    line-height: 1;
+  }
+  .btn-delete:hover { color: var(--danger); background: var(--danger-light); }
+
+  /* 空态 */
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-secondary);
+  }
+  .empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; }
+
+  /* ===== 侧边栏 ===== */
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .stat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .stat-item {
+    text-align: center;
+    padding: 14px 8px;
+    border-radius: var(--radius-sm);
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+  }
+  .stat-item .stat-num {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--primary);
+  }
+  .stat-item .stat-label {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+  .stat-item.stat-done .stat-num { color: var(--success); }
+  .stat-item.stat-high .stat-num { color: var(--high); }
+
+  .filter-section h3 {
+    font-size: 14px;
+    margin-bottom: 10px;
+    color: var(--text-secondary);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .filter-btn {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 8px 12px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    border-radius: 6px;
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--text);
+    transition: background 0.15s;
+    margin-bottom: 2px;
+  }
+  .filter-btn:hover { background: var(--primary-light); }
+  .filter-btn.active {
+    background: var(--primary-light);
+    color: var(--primary);
+    font-weight: 600;
+  }
+
+  .btn-clear {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid var(--border);
+    background: white;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--text-secondary);
+    transition: all 0.2s;
+  }
+  .btn-clear:hover { border-color: var(--danger); color: var(--danger); }
+
+  /* ===== 响应式 ===== */
+  @media (max-width: 767px) {
+    .main-container { grid-template-columns: 1fr; }
+    .sidebar { order: -1; }
+    .stat-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- 顶部导航 -->
+<nav class="navbar">
+  <div class="logo">
+    <span class="icon">📋</span>
+    <span>日计划</span>
+  </div>
+  <span style="font-size:13px;color:var(--text-secondary)" id="currentTime"></span>
+</nav>
+
+<!-- 主内容 -->
+<div class="main-container">
+
+  <!-- 左侧：主要区域 -->
+  <div>
+    <!-- 日期导航 -->
+    <div class="card">
+      <div class="date-nav">
+        <button onclick="changeDate(-1)" title="前一天">◀</button>
+        <div class="date-display">
+          <div class="date-main" id="dateMain">2026年6月24日</div>
+          <div class="date-weekday" id="dateWeekday">星期三</div>
+        </div>
+        <button onclick="changeDate(+1)" title="后一天">▶</button>
+      </div>
+      <div style="text-align:center;margin-top:-8px;margin-bottom:12px">
+        <button class="btn-today date-nav" style="display:inline-flex;margin:0 auto" onclick="goToday()">📅 回到今天</button>
+      </div>
+
+      <!-- 进度 -->
+      <div class="progress-section">
+        <div class="progress-header">
+          <span>完成进度</span>
+          <span class="count" id="progressText">0/0</span>
+        </div>
+        <div class="progress-bar">
+          <div class="fill" id="progressFill" style="width:0%"></div>
+        </div>
+      </div>
+
+      <!-- 添加任务 -->
+      <div class="add-task-form">
+        <input type="text" id="taskInput" placeholder="✏️ 输入任务名称..." maxlength="80"
+               onkeydown="if(event.key==='Enter')addTask()">
+        <div class="form-row">
+          <select id="timeSelect">
+            <option value="">⏰ 全天 / 不限时间</option>
+            <option value="06:00">06:00 清晨</option>
+            <option value="07:00">07:00</option>
+            <option value="08:00">08:00 上午</option>
+            <option value="09:00">09:00</option>
+            <option value="10:00">10:00</option>
+            <option value="11:00">11:00</option>
+            <option value="12:00">12:00 中午</option>
+            <option value="13:00">13:00</option>
+            <option value="14:00">14:00 下午</option>
+            <option value="15:00">15:00</option>
+            <option value="16:00">16:00</option>
+            <option value="17:00">17:00</option>
+            <option value="18:00">18:00 傍晚</option>
+            <option value="19:00">19:00</option>
+            <option value="20:00">20:00 晚上</option>
+            <option value="21:00">21:00</option>
+            <option value="22:00">22:00</option>
+          </select>
+          <select id="prioritySelect">
+            <option value="high">🔴 高优先级</option>
+            <option value="medium" selected>🟡 中优先级</option>
+            <option value="low">🟢 低优先级</option>
+          </select>
+        </div>
+        <button class="btn-add" onclick="addTask()">＋ 添加任务</button>
+      </div>
+
+      <!-- 任务列表 -->
+      <div class="task-list" id="taskList"></div>
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon">📝</div>
+        <p>今天还没有计划</p>
+        <p style="font-size:12px;margin-top:4px">添加你的第一个任务吧 ✨</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 右侧：侧边栏 -->
+  <aside class="sidebar">
+    <!-- 统计卡片 -->
+    <div class="card">
+      <h3 style="font-size:14px;color:var(--text-secondary);margin-bottom:12px">📊 今日统计</h3>
+      <div class="stat-grid">
+        <div class="stat-item">
+          <div class="stat-num" id="statTotal">0</div>
+          <div class="stat-label">总任务</div>
+        </div>
+        <div class="stat-item stat-done">
+          <div class="stat-num" id="statDone">0</div>
+          <div class="stat-label">已完成</div>
+        </div>
+        <div class="stat-item stat-high">
+          <div class="stat-num" id="statHigh">0</div>
+          <div class="stat-label">高优先</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num" id="statPending">0</div>
+          <div class="stat-label">待完成</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 筛选 -->
+    <div class="card filter-section">
+      <h3>🔍 筛选</h3>
+      <button class="filter-btn active" onclick="setFilter('all', this)">📋 全部任务</button>
+      <button class="filter-btn" onclick="setFilter('high', this)">🔴 高优先级</button>
+      <button class="filter-btn" onclick="setFilter('medium', this)">🟡 中优先级</button>
+      <button class="filter-btn" onclick="setFilter('low', this)">🟢 低优先级</button>
+      <button class="filter-btn" onclick="setFilter('active', this)">⏳ 未完成</button>
+      <button class="filter-btn" onclick="setFilter('done', this)">✅ 已完成</button>
+      <hr style="margin:10px 0;border:none;border-top:1px solid var(--border)">
+      <button class="btn-clear" onclick="clearDone()">🗑️ 清除已完成任务</button>
+      <button class="btn-clear" style="margin-top:4px" onclick="clearAll()">⚠️ 清空全部任务</button>
+    </div>
+  </aside>
+</div>
+
+<script>
+// ==================== 数据管理 ====================
+const STORAGE_KEY = 'daily_planner_tasks';
+let currentDate = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+let currentFilter = 'all';
+
+// 加载所有数据
+function loadAll() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
+  catch { return {}; }
+}
+
+// 保存所有数据
+function saveAll(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+// 获取某一天的任务列表
+function getTasks(date) {
+  const all = loadAll();
+  return all[date] || [];
+}
+
+// 设置某一天的任务列表
+function setTasks(date, tasks) {
+  const all = loadAll();
+  if (tasks.length === 0) {
+    delete all[date];
+  } else {
+    all[date] = tasks;
+  }
+  saveAll(all);
+}
+
+// ==================== 渲染 ====================
+function render() {
+  updateDateDisplay();
+  renderTasks();
+  updateStats();
+  updateTime();
+}
+
+function updateDateDisplay() {
+  const d = new Date(currentDate + 'T00:00:00');
+  const now = new Date();
+  const today = now.toISOString().split('T')[0];
+  const tomorrow = new Date(now.getTime() + 86400000).toISOString().split('T')[0];
+  const yesterday = new Date(now.getTime() - 86400000).toISOString().split('T')[0];
+
+  const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+  const weekday = weekdays[d.getDay()];
+
+  let dateStr;
+  if (currentDate === today) {
+    dateStr = '今天';
+  } else if (currentDate === tomorrow) {
+    dateStr = '明天';
+  } else if (currentDate === yesterday) {
+    dateStr = '昨天';
+  } else {
+    dateStr = `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
+  }
+
+  document.getElementById('dateMain').textContent = dateStr;
+  document.getElementById('dateWeekday').textContent =
+    `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 · ${weekday}`;
+
+  document.title = `${dateStr} - 日计划`;
+}
+
+function renderTasks() {
+  const tasks = getTasks(currentDate);
+  const container = document.getElementById('taskList');
+  const empty = document.getElementById('emptyState');
+
+  // 筛选
+  let filtered = tasks;
+  if (currentFilter === 'high')   filtered = tasks.filter(t => t.priority === 'high');
+  if (currentFilter === 'medium') filtered = tasks.filter(t => t.priority === 'medium');
+  if (currentFilter === 'low')    filtered = tasks.filter(t => t.priority === 'low');
+  if (currentFilter === 'active') filtered = tasks.filter(t => !t.done);
+  if (currentFilter === 'done')   filtered = tasks.filter(t => t.done);
+
+  // 排序：未完成在前，按优先级和时间排序
+  const priorityOrder = { high: 0, medium: 1, low: 2 };
+  filtered.sort((a, b) => {
+    if (a.done !== b.done) return a.done ? 1 : -1;
+    const pDiff = priorityOrder[a.priority] - priorityOrder[b.priority];
+    if (pDiff !== 0) return pDiff;
+    if (a.time && b.time) return a.time.localeCompare(b.time);
+    if (a.time) return -1;
+    if (b.time) return 1;
+    return 0;
+  });
+
+  if (filtered.length === 0) {
+    container.innerHTML = '';
+    empty.style.display = 'block';
+    if (tasks.length === 0) {
+      empty.querySelector('p').textContent = '今天还没有计划';
+    } else {
+      empty.querySelector('p').textContent = '没有匹配的任务';
+    }
+  } else {
+    empty.style.display = 'none';
+    container.innerHTML = filtered.map((t, idx) => {
+      // 找到在原始 tasks 中的索引
+      const realIdx = tasks.indexOf(t);
+      const priorityLabel = { high: '高', medium: '中', low: '低' }[t.priority];
+      const priorityEmoji = { high: '🔴', medium: '🟡', low: '🟢' }[t.priority];
+
+      return `
+        <div class="task-item priority-${t.priority} ${t.done ? 'completed' : ''}"
+             draggable="true"
+             data-index="${realIdx}">
+          <div class="task-checkbox ${t.done ? 'checked' : ''}"
+               onclick="toggleTask(${realIdx})"
+               title="点击切换完成状态">
+            ${t.done ? '✓' : ''}
+          </div>
+          <div class="task-content">
+            <div class="task-name">${escapeHtml(t.name)}</div>
+            <div class="task-meta">
+              ${t.time ? '⏰ ' + t.time + '  ' : ''}
+              ${priorityEmoji} ${priorityLabel}优先级
+            </div>
+          </div>
+          <span class="badge badge-${t.priority}">${priorityLabel}</span>
+          <button class="btn-delete" onclick="deleteTask(${realIdx})" title="删除">×</button>
+        </div>
+      `;
+    }).join('');
+  }
+}
+
+function updateStats() {
+  const tasks = getTasks(currentDate);
+  const total = tasks.length;
+  const done = tasks.filter(t => t.done).length;
+  const high = tasks.filter(t => t.priority === 'high').length;
+  const pending = total - done;
+
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statDone').textContent = done;
+  document.getElementById('statHigh').textContent = high;
+  document.getElementById('statPending').textContent = pending;
+
+  const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+  document.getElementById('progressText').textContent = `${done}/${total}`;
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+function updateTime() {
+  const now = new Date();
+  document.getElementById('currentTime').textContent =
+    now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+}
+
+// ==================== 操作 ====================
+function addTask() {
+  const nameInput = document.getElementById('taskInput');
+  const timeInput = document.getElementById('timeSelect');
+  const priorityInput = document.getElementById('prioritySelect');
+
+  const name = nameInput.value.trim();
+  if (!name) {
+    nameInput.focus();
+    nameInput.style.borderColor = 'var(--danger)';
+    setTimeout(() => nameInput.style.borderColor = '', 1500);
+    return;
+  }
+
+  const tasks = getTasks(currentDate);
+  tasks.push({
+    name: name,
+    time: timeInput.value || null,
+    priority: priorityInput.value,
+    done: false,
+    createdAt: Date.now()
+  });
+
+  setTasks(currentDate, tasks);
+  nameInput.value = '';
+  nameInput.focus();
+  render();
+}
+
+function toggleTask(index) {
+  const tasks = getTasks(currentDate);
+  if (index >= 0 && index < tasks.length) {
+    tasks[index].done = !tasks[index].done;
+    setTasks(currentDate, tasks);
+    render();
+  }
+}
+
+function deleteTask(index) {
+  const tasks = getTasks(currentDate);
+  if (index >= 0 && index < tasks.length) {
+    const name = tasks[index].name;
+    if (confirm(`确定删除任务「${name}」吗？`)) {
+      tasks.splice(index, 1);
+      setTasks(currentDate, tasks);
+      render();
+    }
+  }
+}
+
+function clearDone() {
+  const tasks = getTasks(currentDate);
+  const doneCount = tasks.filter(t => t.done).length;
+  if (doneCount === 0) {
+    alert('没有已完成的任务');
+    return;
+  }
+  if (confirm(`确定清除 ${doneCount} 个已完成的任务吗？`)) {
+    setTasks(currentDate, tasks.filter(t => !t.done));
+    render();
+  }
+}
+
+function clearAll() {
+  const tasks = getTasks(currentDate);
+  if (tasks.length === 0) {
+    alert('今天没有任务');
+    return;
+  }
+  if (confirm(`确定清空今天全部 ${tasks.length} 个任务吗？此操作不可恢复！`)) {
+    setTasks(currentDate, []);
+    render();
+  }
+}
+
+function changeDate(delta) {
+  const d = new Date(currentDate + 'T00:00:00');
+  d.setDate(d.getDate() + delta);
+  currentDate = d.toISOString().split('T')[0];
+  // 切换日期时重置筛选
+  currentFilter = 'all';
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector('.filter-btn').classList.add('active');
+  render();
+}
+
+function goToday() {
+  currentDate = new Date().toISOString().split('T')[0];
+  currentFilter = 'all';
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector('.filter-btn').classList.add('active');
+  render();
+}
+
+function setFilter(filter, btn) {
+  currentFilter = filter;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTasks();
+}
+
+// HTML 转义
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ==================== 键盘快捷键 ====================
+document.addEventListener('keydown', (e) => {
+  // Ctrl/Cmd + K 聚焦输入框
+  if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+    e.preventDefault();
+    document.getElementById('taskInput').focus();
+  }
+  // 左右箭头切换日期
+  if (!e.target.closest('input') && !e.target.closest('select')) {
+    if (e.key === 'ArrowLeft') { e.preventDefault(); changeDate(-1); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); changeDate(1); }
+  }
+});
+
+// ==================== 定时刷新时间 ====================
+setInterval(updateTime, 10000);
+
+// ==================== 初始化 ====================
+render();
+document.getElementById('taskInput').focus();
+</script>
+</body>
+</html>
